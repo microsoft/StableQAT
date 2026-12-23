@@ -33,6 +33,8 @@ def nanmean(arr):
 
 @register_aggregation("mean")
 def mean(arr):
+    if len(arr) == 0:
+        return np.nan
     return sum(arr) / len(arr)
 
 
@@ -286,16 +288,22 @@ def bits_per_byte_fn(items):  # This is a passthrough function
 
 
 def pop_stddev(arr):
+    if len(arr) == 0:
+        return np.nan
     mu = mean(arr)
     return math.sqrt(sum([(x - mu) ** 2 for x in arr]) / len(arr))
 
 
 def sample_stddev(arr: Sequence[T]) -> float:
+    if len(arr) < 2:
+        return np.nan
     mu = mean(arr)
     return math.sqrt(sum([(x - mu) ** 2 for x in arr]) / (len(arr) - 1))
 
 
 def mean_stderr(arr):
+    if len(arr) < 2:
+        return np.nan
     return sample_stddev(arr) / math.sqrt(len(arr))
 
 
@@ -412,8 +420,14 @@ def metric_max_over_ground_truths(metric_fn, prediction, ground_truths):
 
 
 def weighted_mean(items):
-    a, b = zip(*items)
-    return sum(a) / sum(b)
+    columns = list(zip(*items))
+    if not columns:
+        return np.nan
+    values, weights = columns
+    total_weight = sum(weights)
+    if total_weight == 0:
+        return np.nan
+    return sum(values) / total_weight
 
 
 def is_non_str_iterable(obj):
