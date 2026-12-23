@@ -136,7 +136,7 @@ please install anthropic via `pip install 'lm-eval[anthropic]'` or `pip install 
             messages=[{"role": "user", "content": f"{prompt}"}],
             **kwargs,
         )
-        return response.content[0].text
+        return "".join(getattr(block, "text", "") for block in response.content)
 
     return messages()
 
@@ -359,13 +359,13 @@ class AnthropicChat(LocalCompletionsAPI):
     def parse_generations(
         self, outputs: Union[Dict, List[Dict]], **kwargs
     ) -> List[str]:
-        res = []
         if not isinstance(outputs, list):
             outputs = [outputs]
-        for out in outputs:
-            for choices in out["content"]:
-                res.append(choices["text"])
-        return res
+        # Keep one generation per prompt, even for empty or tool-only messages.
+        return [
+            "".join(block.get("text", "") for block in out["content"])
+            for out in outputs
+        ]
 
     def tok_encode(
         self,
